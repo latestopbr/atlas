@@ -37,12 +37,14 @@ class AtlasType {
           fontSize: 32,
           height: 36 / 32,
           fontWeight: FontWeight.w600,
+          decoration: TextDecoration.none,
         ),
         displaySection: const TextStyle(
           fontFamily: 'IBM Plex Sans Condensed',
           fontSize: 22,
           height: 28 / 22,
           fontWeight: FontWeight.w600,
+          decoration: TextDecoration.none,
         ),
         labelFamily: const TextStyle(
           fontFamily: 'IBM Plex Sans Condensed',
@@ -50,44 +52,52 @@ class AtlasType {
           height: 14 / 11,
           fontWeight: FontWeight.w500,
           letterSpacing: 11 * 0.12,
+          decoration: TextDecoration.none,
         ),
         labelMicro: GoogleFonts.ibmPlexMono(
           fontSize: 10,
           height: 12 / 10,
           fontWeight: FontWeight.w500,
           letterSpacing: 10 * 0.10,
+          decoration: TextDecoration.none,
         ),
         bodyLead: GoogleFonts.spectral(
           fontSize: 18,
           height: 30 / 18,
           fontWeight: FontWeight.w400,
+          decoration: TextDecoration.none,
         ),
         body: GoogleFonts.spectral(
           fontSize: 16,
           height: 28 / 16,
           fontWeight: FontWeight.w400,
+          decoration: TextDecoration.none,
         ),
         bodySmall: GoogleFonts.spectral(
           fontSize: 14,
           height: 24 / 14,
           fontWeight: FontWeight.w400,
+          decoration: TextDecoration.none,
         ),
         data: GoogleFonts.ibmPlexMono(
           fontSize: 14,
           height: 20 / 14,
           fontWeight: FontWeight.w400,
           fontFeatures: const [FontFeature.tabularFigures()],
+          decoration: TextDecoration.none,
         ),
         dataSmall: GoogleFonts.ibmPlexMono(
           fontSize: 11,
           height: 16 / 11,
           fontWeight: FontWeight.w400,
           fontFeatures: const [FontFeature.tabularFigures()],
+          decoration: TextDecoration.none,
         ),
         code: GoogleFonts.ibmPlexMono(
           fontSize: 13,
           height: 22 / 13,
           fontWeight: FontWeight.w400,
+          decoration: TextDecoration.none,
         ),
       );
 

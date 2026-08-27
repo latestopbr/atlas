@@ -37,3 +37,24 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  # Bundled from Google Fonts' own repository (all OFL-licensed) so the app
+  # renders correctly in airplane mode on first launch — never fetched at
+  # runtime. See docs/DESIGN_SYSTEM.md §3 and lib/design/tokens/typography.dart.
+  fonts:
+    - family: IBM Plex Sans Condensed
+      fonts:
+        - asset: assets/fonts/ibm-plex-sans-condensed/IBMPlexSansCondensed-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/ibm-plex-sans-condensed/IBMPlexSansCondensed-SemiBold.ttf
+          weight: 600
+    - family: Spectral
+      fonts:
+        - asset: assets/fonts/spectral/Spectral-Regular.ttf
+          weight: 400
+    - family: IBM Plex Mono
+      fonts:
+        - asset: assets/fonts/ibm-plex-mono/IBMPlexMono-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/ibm-plex-mono/IBMPlexMono-Medium.ttf
+          weight: 500
