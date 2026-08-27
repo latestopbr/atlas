@@ -1,0 +1,160 @@
+name: android
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+env:
+  FLUTTER_VERSION: '3.35.5'   # pin; bump deliberately, never float
+
+jobs:
+  verify:
+    name: analyze · test · validate content
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Offline invariant — no INTERNET permission
+        run: |
+          if grep -rn "android.permission.INTERNET" android/ ; then
+            echo "::error::INTERNET permission found. Atlas ships offline."
+            exit 1
+          fi
+
+      - name: Offline invariant — no network packages
+        run: |
+          if grep -Ern "^\s+(http|dio|firebase_[a-z_]+|googleapis|web_socket_channel):" pubspec.yaml ; then
+            echo "::error::A networking package is declared in pubspec.yaml."
+            exit 1
+          fi
+
+      - name: No stubs
+        run: |
+          if grep -rniE "TODO|FIXME|lorem ipsum|placeholder|coming soon|\[insert" lib/ content/ ; then
+            echo "::error::Stub or placeholder text found in lib/ or content/."
+            exit 1
+          fi
+
+      - run: flutter analyze --fatal-infos --fatal-warnings
+
+      - name: Validate content
+        run: dart run tool/validate_content.dart --strict
+
+      - run: flutter test --coverage
+
+      - name: Domain coverage gate (>= 85%)
+        run: dart run tool/check_coverage.dart --path lib/domain --min 85
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: failed-goldens
+          path: test/**/failures/**
+          if-no-files-found: ignore
+
+  build:
+    name: build apk
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      # Signing is optional by design: the human must always get an installable APK,
+      # even before a keystore exists. Without the secret this produces a debug-signed
+      # release build, which installs fine on a personal device.
+      - name: Configure signing (if keystore secret present)
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > android/app/upload-keystore.jks
+          cat > android/key.properties <<EOF
+          storeFile=upload-keystore.jks
+          storePassword=$STORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          EOF
+
+      - name: Build release APK (arm64 — Galaxy S22 Ultra)
+        run: |
+          flutter build apk --release \
+            --target-platform android-arm64 \
+            --obfuscate --split-debug-info=build/symbols
+
+      - name: Report APK size
+        run: |
+          APK=$(find build/app/outputs/flutter-apk -name '*release*.apk' | head -n1)
+          SIZE=$(( $(stat -c%s "$APK") / 1024 / 1024 ))
+          echo "APK: $APK — ${SIZE} MB" >> $GITHUB_STEP_SUMMARY
+          if [ "$SIZE" -gt 40 ]; then
+            echo "::error::APK is ${SIZE} MB, budget is 40 MB."
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atlas-apk-${{ github.sha }}
+          path: build/app/outputs/flutter-apk/*release*.apk
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debug-symbols-${{ github.sha }}
+          path: build/symbols
+          retention-days: 30
+
+  release:
+    name: attach apk to release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build universal APK
+        run: flutter build apk --release
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: build/app/outputs/flutter-apk/app-release.apk
+          generate_release_notes: true
