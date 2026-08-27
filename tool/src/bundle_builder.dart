@@ -1,13 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:atlas/domain/content/content_bundle_version.dart';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
 import 'markdown_parser.dart';
 import 'validator.dart' show discoverTopicDirs;
-
-const int contentBundleSchemaVersion = 1;
 
 /// Builds the runtime content bundle from `content/topics/`
 /// (docs/ARCHITECTURE.md §5): an eager `index` (id/plate/title/family/

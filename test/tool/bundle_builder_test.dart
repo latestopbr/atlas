@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:atlas/domain/content/content_bundle_version.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../tool/src/bundle_builder.dart';
