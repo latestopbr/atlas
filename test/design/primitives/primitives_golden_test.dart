@@ -119,9 +119,11 @@ void main() {
       'misconception_block',
       const MisconceptionBlock(
         claim: 'Attention means the model is "focusing" like a person.',
-        tempting: 'The name, and every popular diagram, borrows a cognitive '
+        tempting:
+            'The name, and every popular diagram, borrows a cognitive '
             'metaphor.',
-        truth: 'It is a weighted average whose weights come from a softmax '
+        truth:
+            'It is a weighted average whose weights come from a softmax '
             'over dot products.',
       ),
       size: const Size(360, 260),
@@ -144,7 +146,8 @@ void main() {
           ),
           (
             key: 'bahdanau2015',
-            title: 'Neural Machine Translation by Jointly Learning to Align '
+            title:
+                'Neural Machine Translation by Jointly Learning to Align '
                 'and Translate',
             authors: 'Bahdanau et al.',
             year: 2015,
@@ -162,7 +165,8 @@ void main() {
       tester,
       'not_this_line',
       const NotThisLine(
-        text: 'Not the same as encoder-decoder attention, where queries '
+        text:
+            'Not the same as encoder-decoder attention, where queries '
             'come from the decoder and keys from the encoder.',
       ),
       size: const Size(360, 100),

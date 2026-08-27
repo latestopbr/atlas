@@ -22,36 +22,36 @@ class AtlasColors {
   });
 
   factory AtlasColors.light() => const AtlasColors(
-        surfacePage: Color(0xFFDEE2D9),
-        surfacePlate: Color(0xFFEDEFE9),
-        surfaceInset: Color(0xFFD3D8CE),
-        ruleHair: Color(0xFFB6BDB2),
-        ruleStrong: Color(0xFF8D958A),
-        inkPrimary: Color(0xFF171C1F),
-        inkSecondary: Color(0xFF4A5358),
-        inkTertiary: Color(0xFF78827F),
-        spotIndigo: Color(0xFF2F3D8C),
-        spotIndigoWash: Color(0xFFC9CEE4),
-        spotRust: Color(0xFFA8442A),
-        spotRustWash: Color(0xFFE6CBC1),
-        spotMoss: Color(0xFF4E6B3E),
-      );
+    surfacePage: Color(0xFFDEE2D9),
+    surfacePlate: Color(0xFFEDEFE9),
+    surfaceInset: Color(0xFFD3D8CE),
+    ruleHair: Color(0xFFB6BDB2),
+    ruleStrong: Color(0xFF8D958A),
+    inkPrimary: Color(0xFF171C1F),
+    inkSecondary: Color(0xFF4A5358),
+    inkTertiary: Color(0xFF78827F),
+    spotIndigo: Color(0xFF2F3D8C),
+    spotIndigoWash: Color(0xFFC9CEE4),
+    spotRust: Color(0xFFA8442A),
+    spotRustWash: Color(0xFFE6CBC1),
+    spotMoss: Color(0xFF4E6B3E),
+  );
 
   factory AtlasColors.dark() => const AtlasColors(
-        surfacePage: Color(0xFF141A1C),
-        surfacePlate: Color(0xFF1C2325),
-        surfaceInset: Color(0xFF101517),
-        ruleHair: Color(0xFF2C3437),
-        ruleStrong: Color(0xFF454F52),
-        inkPrimary: Color(0xFFDDE2DA),
-        inkSecondary: Color(0xFF9AA49E),
-        inkTertiary: Color(0xFF6B7570),
-        spotIndigo: Color(0xFF8A97E0),
-        spotIndigoWash: Color(0xFF232A45),
-        spotRust: Color(0xFFE0805F),
-        spotRustWash: Color(0xFF3A2620),
-        spotMoss: Color(0xFF8FBE72),
-      );
+    surfacePage: Color(0xFF141A1C),
+    surfacePlate: Color(0xFF1C2325),
+    surfaceInset: Color(0xFF101517),
+    ruleHair: Color(0xFF2C3437),
+    ruleStrong: Color(0xFF454F52),
+    inkPrimary: Color(0xFFDDE2DA),
+    inkSecondary: Color(0xFF9AA49E),
+    inkTertiary: Color(0xFF6B7570),
+    spotIndigo: Color(0xFF8A97E0),
+    spotIndigoWash: Color(0xFF232A45),
+    spotRust: Color(0xFFE0805F),
+    spotRustWash: Color(0xFF3A2620),
+    spotMoss: Color(0xFF8FBE72),
+  );
 
   final Color surfacePage;
   final Color surfacePlate;
@@ -120,18 +120,18 @@ class AtlasColors {
   }
 
   AtlasColors lerp(AtlasColors other, double t) => AtlasColors(
-        surfacePage: Color.lerp(surfacePage, other.surfacePage, t)!,
-        surfacePlate: Color.lerp(surfacePlate, other.surfacePlate, t)!,
-        surfaceInset: Color.lerp(surfaceInset, other.surfaceInset, t)!,
-        ruleHair: Color.lerp(ruleHair, other.ruleHair, t)!,
-        ruleStrong: Color.lerp(ruleStrong, other.ruleStrong, t)!,
-        inkPrimary: Color.lerp(inkPrimary, other.inkPrimary, t)!,
-        inkSecondary: Color.lerp(inkSecondary, other.inkSecondary, t)!,
-        inkTertiary: Color.lerp(inkTertiary, other.inkTertiary, t)!,
-        spotIndigo: Color.lerp(spotIndigo, other.spotIndigo, t)!,
-        spotIndigoWash: Color.lerp(spotIndigoWash, other.spotIndigoWash, t)!,
-        spotRust: Color.lerp(spotRust, other.spotRust, t)!,
-        spotRustWash: Color.lerp(spotRustWash, other.spotRustWash, t)!,
-        spotMoss: Color.lerp(spotMoss, other.spotMoss, t)!,
-      );
+    surfacePage: Color.lerp(surfacePage, other.surfacePage, t)!,
+    surfacePlate: Color.lerp(surfacePlate, other.surfacePlate, t)!,
+    surfaceInset: Color.lerp(surfaceInset, other.surfaceInset, t)!,
+    ruleHair: Color.lerp(ruleHair, other.ruleHair, t)!,
+    ruleStrong: Color.lerp(ruleStrong, other.ruleStrong, t)!,
+    inkPrimary: Color.lerp(inkPrimary, other.inkPrimary, t)!,
+    inkSecondary: Color.lerp(inkSecondary, other.inkSecondary, t)!,
+    inkTertiary: Color.lerp(inkTertiary, other.inkTertiary, t)!,
+    spotIndigo: Color.lerp(spotIndigo, other.spotIndigo, t)!,
+    spotIndigoWash: Color.lerp(spotIndigoWash, other.spotIndigoWash, t)!,
+    spotRust: Color.lerp(spotRust, other.spotRust, t)!,
+    spotRustWash: Color.lerp(spotRustWash, other.spotRustWash, t)!,
+    spotMoss: Color.lerp(spotMoss, other.spotMoss, t)!,
+  );
 }

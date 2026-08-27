@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://atlas.app/schema/topic.schema.json",
+  "title": "Topic",
+  "description": "content/topics/<id>/topic.yaml — see docs/CONTENT_SCHEMA.md §2.",
+  "type": "object",
+  "required": [
+    "id",
+    "plate",
+    "family",
+    "title",
+    "line",
+    "card60",
+    "prerequisites",
+    "related",
+    "labs",
+    "plate_diagram",
+    "misconceptions",
+    "not_this",
+    "self_checks",
+    "volatile",
+    "est_minutes"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "plate": { "type": "integer", "minimum": 1, "maximum": 50 },
+    "family": {
+      "type": "string",
+      "enum": [
+        "foundations",
+        "classical",
+        "neural",
+        "transformers",
+        "training",
+        "systems",
+        "frontier"
+      ]
+    },
+    "title": { "type": "string", "minLength": 1 },
+    "line": { "type": "string", "minLength": 1 },
+    "card60": { "type": "string", "minLength": 1 },
+    "prerequisites": {
+      "type": "array",
+      "maxItems": 4,
+      "items": { "type": "string" }
+    },
+    "related": { "type": "array", "items": { "type": "string" } },
+    "labs": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string" }
+    },
+    "plate_diagram": {
+      "type": "object",
+      "required": ["painter", "callouts"],
+      "additionalProperties": false,
+      "properties": {
+        "painter": { "type": "string", "minLength": 1 },
+        "callouts": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "required": ["n", "label", "anchor"],
+            "additionalProperties": false,
+            "properties": {
+              "n": { "type": "integer", "minimum": 1 },
+              "label": { "type": "string", "minLength": 1 },
+              "anchor": { "type": "string", "pattern": "^t[1-4]#[a-z0-9-]+$" }
+            }
+          }
+        }
+      }
+    },
+    "misconceptions": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["id", "claim", "tempting", "truth"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "claim": { "type": "string", "minLength": 1 },
+          "tempting": { "type": "string", "minLength": 1 },
+          "truth": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "not_this": { "type": "string", "minLength": 1 },
+    "self_checks": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "volatile": { "type": "boolean" },
+    "as_of": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}$" },
+    "est_minutes": {
+      "type": "object",
+      "required": ["t1", "t2", "t3", "t4"],
+      "additionalProperties": false,
+      "properties": {
+        "t1": { "type": "integer", "minimum": 1 },
+        "t2": { "type": "integer", "minimum": 1 },
+        "t3": { "type": "integer", "minimum": 1 },
+        "t4": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

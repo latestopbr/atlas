@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://atlas.app/schema/checks.schema.json",
+  "title": "Checks",
+  "description": "content/topics/<id>/checks.yaml — see docs/CONTENT_SCHEMA.md §4 and docs/ASSESSMENT.md §3.",
+  "type": "object",
+  "required": ["items"],
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "tier", "difficulty", "prompt", "explain"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "type": {
+            "type": "string",
+            "enum": [
+              "select_one",
+              "select_many",
+              "numeric",
+              "order",
+              "repair",
+              "lab_challenge"
+            ]
+          },
+          "tier": { "type": "string", "enum": ["t1", "t2", "t3", "t4"] },
+          "difficulty": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "prompt": { "type": "string", "minLength": 1 },
+          "explain": { "type": "string", "minLength": 1 },
+          "misconception": { "type": ["string", "null"] },
+          "answer": {},
+          "tolerance": { "type": "number" },
+          "unit": { "type": "string" },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["text"],
+              "properties": {
+                "text": { "type": "string", "minLength": 1 },
+                "correct": { "type": "boolean" },
+                "misconception": { "type": ["string", "null"] }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

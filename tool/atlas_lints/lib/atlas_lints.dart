@@ -9,7 +9,7 @@ PluginBase createPlugin() => _AtlasLints();
 class _AtlasLints extends PluginBase {
   @override
   List<LintRule> getLintRules(CustomLintConfigs configs) => [
-        DomainNoFlutterImport(),
-        LayerBoundaryImport(),
-      ];
+    DomainNoFlutterImport(),
+    LayerBoundaryImport(),
+  ];
 }

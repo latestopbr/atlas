@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 /// painters in this directory draw on top of (docs/DESIGN_SYSTEM.md §4).
 class GridPainter extends CustomPainter {
   GridPainter({required this.columns, required this.rows, required this.tokens})
-      : assert(columns > 0 && rows > 0, 'columns and rows must be positive');
+    : assert(columns > 0 && rows > 0, 'columns and rows must be positive');
 
   final int columns;
   final int rows;

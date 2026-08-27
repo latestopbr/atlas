@@ -12,9 +12,9 @@ class SequenceStripPainter extends CustomPainter {
     this.weights,
     this.highlightIndex,
   }) : assert(
-          weights == null || weights.length == labels.length,
-          'weights must be null or match labels length',
-        );
+         weights == null || weights.length == labels.length,
+         'weights must be null or match labels length',
+       );
 
   /// Token strings, in sequence order.
   final List<String> labels;

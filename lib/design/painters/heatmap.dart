@@ -71,10 +71,9 @@ class HeatmapPainter extends CustomPainter {
     }
   }
 
-  Color _contrastingInk(Color background) =>
-      background.computeLuminance() > 0.5
-          ? tokens.colors.inkPrimary
-          : const Color(0xFFF4F4F4);
+  Color _contrastingInk(Color background) => background.computeLuminance() > 0.5
+      ? tokens.colors.inkPrimary
+      : const Color(0xFFF4F4F4);
 
   @override
   bool shouldRepaint(covariant HeatmapPainter oldDelegate) =>

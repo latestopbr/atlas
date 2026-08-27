@@ -24,7 +24,8 @@ class LayerBoundaryImport extends DartLintRule {
   static const _code = LintCode(
     name: 'atlas_layer_boundary_violation',
     problemMessage: 'This import crosses a layer boundary that is not allowed.',
-    correctionMessage: 'See docs/ARCHITECTURE.md §1 for the allowed layer graph.',
+    correctionMessage:
+        'See docs/ARCHITECTURE.md §1 for the allowed layer graph.',
   );
 
   static const _layers = [
@@ -86,10 +87,7 @@ class LayerBoundaryImport extends DartLintRule {
       final uriValue = node.uri.stringValue;
       if (uriValue == null) return;
 
-      final targetLibRelative = _resolveTargetLibRelative(
-        uriValue,
-        sourcePath,
-      );
+      final targetLibRelative = _resolveTargetLibRelative(uriValue, sourcePath);
       if (targetLibRelative == null) return; // external package or dart:*
 
       final targetLayer = _layerOfLibRelativePath(targetLibRelative);

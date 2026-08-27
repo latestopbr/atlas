@@ -11,24 +11,23 @@ sealed class Result<T, F extends Failure> {
 
   /// The success value, or null if this is an [Err].
   T? get valueOrNull => switch (this) {
-        Ok<T, F>(value: final value) => value,
-        Err<T, F>() => null,
-      };
+    Ok<T, F>(value: final value) => value,
+    Err<T, F>() => null,
+  };
 
   /// The failure, or null if this is an [Ok].
   F? get failureOrNull => switch (this) {
-        Ok<T, F>() => null,
-        Err<T, F>(failure: final failure) => failure,
-      };
+    Ok<T, F>() => null,
+    Err<T, F>(failure: final failure) => failure,
+  };
 
   R when<R>({
     required R Function(T value) ok,
     required R Function(F failure) err,
-  }) =>
-      switch (this) {
-        Ok<T, F>(value: final value) => ok(value),
-        Err<T, F>(failure: final failure) => err(failure),
-      };
+  }) => switch (this) {
+    Ok<T, F>(value: final value) => ok(value),
+    Err<T, F>(failure: final failure) => err(failure),
+  };
 }
 
 final class Ok<T, F extends Failure> extends Result<T, F> {

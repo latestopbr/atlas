@@ -51,14 +51,13 @@ class AtlasTokens extends ThemeExtension<AtlasTokens> {
     AtlasSpacing? spacing,
     AtlasMotion? motion,
     AtlasShape? shape,
-  }) =>
-      AtlasTokens(
-        colors: colors ?? this.colors,
-        typography: typography ?? this.typography,
-        spacing: spacing ?? this.spacing,
-        motion: motion ?? this.motion,
-        shape: shape ?? this.shape,
-      );
+  }) => AtlasTokens(
+    colors: colors ?? this.colors,
+    typography: typography ?? this.typography,
+    spacing: spacing ?? this.spacing,
+    motion: motion ?? this.motion,
+    shape: shape ?? this.shape,
+  );
 
   @override
   AtlasTokens lerp(ThemeExtension<AtlasTokens>? other, double t) {
