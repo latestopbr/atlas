@@ -1,0 +1,16 @@
+name: atlas_lints
+description: >-
+  Project-specific custom_lint rules enforcing the layer boundaries and the
+  "domain is pure Dart" rule from docs/ARCHITECTURE.md §1.
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  analyzer: '>=7.4.5 <7.7.0'
+  custom_lint_builder: ^0.7.6
+  path: ^1.9.1
+dev_dependencies:
+  lints: ^6.1.0

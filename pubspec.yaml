@@ -1,0 +1,39 @@
+name: atlas
+description: >-
+  Offline Flutter Android app teaching 50 AI/ML concepts through illustrated
+  interactive plates.
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  collection: ^1.19.1
+  equatable: ^2.1.0
+  flutter:
+    sdk: flutter
+  flutter_math_fork: ^0.7.4
+  flutter_riverpod: ^2.6.1
+  freezed_annotation: ^3.1.0
+  go_router: ^17.2.3
+  google_fonts: ^8.1.0
+  riverpod_annotation: ^2.6.1
+  vector_math: ^2.2.0
+
+dev_dependencies:
+  atlas_lints:
+    path: tool/atlas_lints
+  build_runner: ^2.5.4
+  custom_lint: ^0.7.6
+  custom_lint_builder: ^0.7.6
+  flutter_test:
+    sdk: flutter
+  freezed: ^3.1.0
+  golden_toolkit: ^0.15.0
+  mocktail: ^1.0.5
+  riverpod_generator: ^2.6.5
+  very_good_analysis: ^10.0.0
+
+flutter:
+  uses-material-design: true
