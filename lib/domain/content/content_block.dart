@@ -1,8 +1,9 @@
 import 'package:atlas/domain/content/inline_node.dart';
+import 'package:equatable/equatable.dart';
 
 /// Block-level content within one tier body — the pre-parsed markdown AST
 /// (docs/ARCHITECTURE.md §5, docs/CONTENT_SCHEMA.md §3).
-sealed class ContentBlock {
+sealed class ContentBlock extends Equatable {
   const ContentBlock();
 
   Map<String, dynamic> toJson();
@@ -47,10 +48,16 @@ sealed class ContentBlock {
 }
 
 class HeadingBlock extends ContentBlock {
-  const HeadingBlock({required this.level, required this.spans, this.anchorId});
+  const HeadingBlock({
+    required this.level,
+    required this.spans,
+    this.anchorId,
+  });
   final int level;
   final List<InlineNode> spans;
   final String? anchorId;
+  @override
+  List<Object?> get props => [level, spans, anchorId];
   @override
   Map<String, dynamic> toJson() => {
     'type': 'heading',
@@ -64,6 +71,8 @@ class ParagraphBlock extends ContentBlock {
   const ParagraphBlock(this.spans);
   final List<InlineNode> spans;
   @override
+  List<Object?> get props => [spans];
+  @override
   Map<String, dynamic> toJson() => {
     'type': 'paragraph',
     'spans': spans.map((s) => s.toJson()).toList(),
@@ -73,6 +82,8 @@ class ParagraphBlock extends ContentBlock {
 class BulletListBlock extends ContentBlock {
   const BulletListBlock(this.items);
   final List<List<InlineNode>> items;
+  @override
+  List<Object?> get props => [items];
   @override
   Map<String, dynamic> toJson() => {
     'type': 'bullet_list',
@@ -84,6 +95,8 @@ class CodeBlock extends ContentBlock {
   const CodeBlock({required this.code, this.language});
   final String? language;
   final String code;
+  @override
+  List<Object?> get props => [language, code];
   @override
   Map<String, dynamic> toJson() => {
     'type': 'code',
@@ -97,6 +110,8 @@ class DisplayMathBlock extends ContentBlock {
   const DisplayMathBlock(this.latex);
   final String latex;
   @override
+  List<Object?> get props => [latex];
+  @override
   Map<String, dynamic> toJson() => {'type': 'display_math', 'latex': latex};
 }
 
@@ -104,6 +119,8 @@ class DisplayMathBlock extends ContentBlock {
 class WorkedDirective extends ContentBlock {
   const WorkedDirective(this.children);
   final List<ContentBlock> children;
+  @override
+  List<Object?> get props => [children];
   @override
   Map<String, dynamic> toJson() => {
     'type': 'worked',
@@ -116,6 +133,8 @@ class AsideDirective extends ContentBlock {
   const AsideDirective(this.children);
   final List<ContentBlock> children;
   @override
+  List<Object?> get props => [children];
+  @override
   Map<String, dynamic> toJson() => {
     'type': 'aside',
     'children': children.map((c) => c.toJson()).toList(),
@@ -127,6 +146,8 @@ class WarnDirective extends ContentBlock {
   const WarnDirective(this.children);
   final List<ContentBlock> children;
   @override
+  List<Object?> get props => [children];
+  @override
   Map<String, dynamic> toJson() => {
     'type': 'warn',
     'children': children.map((c) => c.toJson()).toList(),
@@ -137,6 +158,8 @@ class WarnDirective extends ContentBlock {
 class LabEmbedBlock extends ContentBlock {
   const LabEmbedBlock(this.labId);
   final String labId;
+  @override
+  List<Object?> get props => [labId];
   @override
   Map<String, dynamic> toJson() => {'type': 'lab_embed', 'labId': labId};
 }
