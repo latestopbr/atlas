@@ -35,6 +35,10 @@
           "answer": {},
           "tolerance": { "type": "number" },
           "unit": { "type": "string" },
+          "payload": {
+            "description": "Type-specific extra data, e.g. `order`'s ordered `steps` list.",
+            "type": "object"
+          },
           "options": {
             "type": "array",
             "items": {

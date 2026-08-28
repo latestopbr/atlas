@@ -1,0 +1,140 @@
+items:
+  - id: sa-shape-01
+    type: numeric
+    tier: t2
+    difficulty: 2
+    prompt: >-
+      d_model = 512, sequence length n = 10, single head (d_k = d_model).
+      How many entries are in the attention score matrix before softmax?
+    answer: 100
+    tolerance: 0
+    unit: entries
+    explain: >-
+      One score per (query, key) pair: n x n = 10 x 10 = 100. d_model and
+      d_k don't appear in the shape of the score matrix, only in how each
+      entry is computed.
+    misconception: null
+
+  - id: sa-mc-weights-01
+    type: select_one
+    tier: t1
+    difficulty: 2
+    prompt: The attention weights for a given input sequence are…
+    options:
+      - text: computed from the input at inference time, via a softmax over dot products
+        correct: true
+      - text: learned parameters stored in the checkpoint, like the projection matrices
+        misconception: attention-is-learned-lookup
+      - text: fixed by the positional encoding before any attention runs
+        misconception: null
+    explain: >-
+      The Q, K and V projections are learned and stored in the checkpoint;
+      the weights themselves are recomputed every forward pass from a
+      softmax over the current input's dot products.
+
+  - id: sa-mc-mechanism-01
+    type: select_one
+    tier: t1
+    difficulty: 2
+    prompt: What best describes what self-attention actually computes for one token?
+    options:
+      - text: A weighted average of every token's value vector, with weights from a softmax over dot products
+        correct: true
+      - text: A search that finds the single most relevant other token and copies it
+        misconception: attention-is-attention
+      - text: A fixed rule that looks up grammatical relationships between word types
+        misconception: attention-is-learned-lookup
+    explain: >-
+      Every token contributes to the output with some weight, including
+      tokens with a weight of 0.001 — there is no selection step, and
+      nothing about the mechanism is fixed in advance of seeing the input.
+
+  - id: sa-order-01
+    type: order
+    tier: t2
+    difficulty: 2
+    prompt: >-
+      Put these steps of self-attention in the order they actually happen,
+      from an input embedding matrix X to the output.
+    payload:
+      steps:
+        - Project X into Q, K and V using the three learned matrices.
+        - Compute raw scores as Q K^T.
+        - Scale the scores by 1 / sqrt(d_k).
+        - Apply softmax to each row of the scaled scores.
+        - Multiply the softmax weights by V to get the output.
+    explain: >-
+      Projection has to happen before anything can be compared; scaling
+      happens before the softmax (not after — scaling a probability
+      distribution doesn't undo the variance problem it's meant to fix);
+      the weighted sum with V is always last.
+
+  - id: sa-numeric-variance-01
+    type: numeric
+    tier: t3
+    difficulty: 3
+    prompt: >-
+      Assume query and key components are independent, mean 0, variance 1.
+      For d_k = 64, what is the standard deviation of a raw (unscaled) dot
+      product score q . k?
+    answer: 8
+    tolerance: 0.1
+    unit: (unitless, std dev)
+    explain: >-
+      Var(q . k) = d_k under the independence assumption (T3 tier,
+      "Deriving the sqrt(d_k) scale"), so the standard deviation is
+      sqrt(64) = 8 — which is why dividing by sqrt(d_k) is exactly the
+      correction needed to bring the variance back to 1.
+    misconception: null
+
+  - id: sa-repair-01
+    type: repair
+    tier: t3
+    difficulty: 3
+    prompt: >-
+      This attention implementation has one planted defect. Find it:
+      `scores = matmul(Q, K.transpose()) / d_k` followed by
+      `weights = softmax(scores)` and `output = matmul(weights, V)`.
+    answer: >-
+      Divides by d_k instead of sqrt(d_k) — the scores keep growing with
+      d_k faster than intended, over-flattening or over-sharpening the
+      softmax depending on d_k, instead of normalising its variance to 1.
+    explain: >-
+      The correct denominator is sqrt(d_k), derived from Var(q . k) = d_k
+      in the T3 tier. Dividing by d_k instead is a common transcription
+      slip that reproduces a version of the saturated-softmax problem the
+      scale factor exists to prevent.
+
+  - id: sa-select-many-01
+    type: select_many
+    tier: t3
+    difficulty: 3
+    prompt: Which of the following are true of the post-softmax attention weight matrix? Select all that apply.
+    options:
+      - text: Every row sums to exactly 1.
+        correct: true
+      - text: Every entry is non-negative.
+        correct: true
+      - text: It is symmetric (row i, column j always equals row j, column i).
+        correct: false
+      - text: It is the same for every input sequence, once the model is trained.
+        correct: false
+        misconception: attention-is-learned-lookup
+    explain: >-
+      Softmax guarantees non-negative rows summing to 1, but Q and K come
+      from different projections, so the matrix has no reason to be
+      symmetric, and it is recomputed for every input.
+
+  - id: sa-lab-challenge-01
+    type: lab_challenge
+    tier: t3
+    difficulty: 3
+    prompt: >-
+      In the attention-heatmap lab, edit token 4's query so that it
+      attends almost entirely to token 1.
+    explain: >-
+      This is checked by the lab's own success predicate: token 4's
+      softmax weight on token 1 must exceed the lab's threshold. It's the
+      clearest hands-on demonstration that attention weights are a
+      function of the current Q and K, not a fixed property of the
+      tokens themselves.

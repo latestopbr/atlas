@@ -1,0 +1,36 @@
+sources:
+  - key: vaswani2017
+    title: Attention Is All You Need
+    authors: Vaswani et al.
+    year: 2017
+    venue: NeurIPS
+    identifier: arXiv:1706.03762
+    id_verified: true
+    note: >-
+      Section 3.2.1 defines scaled dot-product attention and states the
+      motivation for the 1/sqrt(d_k) scale factor used in the T3 derivation.
+
+  - key: bahdanau2015
+    title: Neural Machine Translation by Jointly Learning to Align and Translate
+    authors: Bahdanau et al.
+    year: 2015
+    venue: ICLR
+    identifier: arXiv:1409.0473
+    id_verified: true
+    note: >-
+      The earlier encoder-decoder (additive) attention mechanism that
+      self-attention is contrasted with in not_this and in the T3 "what
+      varies" section.
+
+  - key: dao2022flashattention
+    title: >-
+      FlashAttention: Fast and Memory-Efficient Exact Attention with
+      IO-Awareness
+    authors: Dao et al.
+    year: 2022
+    venue: NeurIPS
+    identifier: arXiv:2205.14135
+    id_verified: true
+    note: >-
+      The fused-kernel exact-attention implementation discussed in the T4
+      "defaults" and "where practitioners disagree" sections.
