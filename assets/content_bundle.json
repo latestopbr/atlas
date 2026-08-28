@@ -1,0 +1,2159 @@
+{
+  "schemaVersion": 1,
+  "index": [
+    {
+      "id": "self-attention",
+      "plate": 25,
+      "title": "Self-Attention",
+      "family": "transformers",
+      "line": "Every token asks every other token how much it matters, and mixes them by the answer.",
+      "prerequisites": [
+        "matrices-transformations",
+        "embeddings-representations"
+      ],
+      "coords": {
+        "x": 0,
+        "y": 0
+      }
+    }
+  ],
+  "topics": {
+    "self-attention": {
+      "id": "self-attention",
+      "plate": 25,
+      "family": "transformers",
+      "title": "Self-Attention",
+      "line": "Every token asks every other token how much it matters, and mixes them by the answer.",
+      "card60": "Self-attention is how a transformer moves information between positions in a sequence. Every token produces three vectors from its own embedding: a query (what it's looking for), a key (what it offers), and a value (what it actually contributes). A token's query is compared against every token's key by dot product, the scores are scaled and passed through a softmax to become weights that sum to one, and the token's new representation is that weighted sum of every value in the sequence, including its own. Nothing here is a learned lookup table — the weights are recomputed from scratch on every forward pass, from whatever tokens happen to be in the input. What is learned, and frozen after training, are the three projection matrices that turn an embedding into a query, key, and value in the first place.",
+      "prerequisites": [
+        "matrices-transformations",
+        "embeddings-representations"
+      ],
+      "related": [
+        "multi-head-attention",
+        "positional-encoding"
+      ],
+      "labs": [
+        "attention-heatmap"
+      ],
+      "plateDiagram": {
+        "painter": "AttentionPlatePainter",
+        "callouts": [
+          {
+            "n": 1,
+            "label": "QUERY",
+            "anchor": "t2#queries"
+          },
+          {
+            "n": 2,
+            "label": "KEY",
+            "anchor": "t2#keys"
+          },
+          {
+            "n": 3,
+            "label": "SCORE",
+            "anchor": "t2#scores"
+          },
+          {
+            "n": 4,
+            "label": "MIX",
+            "anchor": "t2#weighted-sum"
+          }
+        ]
+      },
+      "misconceptions": [
+        {
+          "id": "attention-is-attention",
+          "claim": "Attention means the model is \"focusing\" the way a person focuses.",
+          "tempting": "The name, and every popular diagram, borrows a cognitive metaphor: a spotlight picking out the important word in a sentence.",
+          "truth": "It is a weighted average whose weights come from a softmax over dot products. There is no observer and no bottleneck; every token is mixed into every other token's new representation with some weight, including tokens whose weight rounds to 0.001. \"Focus\" describes the shape of the weight distribution after the fact, not a mechanism the model has that resembles attention in the psychological sense."
+        },
+        {
+          "id": "attention-is-learned-lookup",
+          "claim": "The attention weights are learned parameters, like the rest of the network.",
+          "tempting": "Everything else in a neural network is a learned weight sitting in a checkpoint file, so it is natural to assume the attention weights are too.",
+          "truth": "The weights are computed at inference time from whatever sequence is currently being processed — change one token and every weight in that layer can change. What is learned and stored in the checkpoint are the query, key and value projection matrices that produce Q, K and V from an embedding. Those are fixed after training; the attention weights themselves never are."
+        }
+      ],
+      "notThis": "Not the same as the attention in sequence-to-sequence encoder-decoder models, where queries come from the decoder and keys and values come from the encoder. Self-attention takes all three from the same sequence, which is what lets every position see every other position in a single layer.",
+      "selfChecks": [
+        "You can state the shape of every tensor in the operation given d_model and n.",
+        "You can explain why the scores are divided by the square root of d_k, starting from the variance of a dot product.",
+        "You can say what changes, and what does not, when the input sequence is reversed."
+      ],
+      "volatile": false,
+      "asOf": null,
+      "tiers": {
+        "t1": {
+          "blocks": [
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Before self-attention, the main way a neural network mixed information across a sequence was to process it one step at a time, carrying a summary forward — read the first word, update a hidden state, read the second word, update it again, and so on to the end. That works, but it means information from early in a long sequence has to survive many updates to influence something near the end, and those updates are inherently sequential: step 50 cannot start until step 49 has finished, which makes the whole thing slow to train on the long sequences that matter."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Self-attention replaces that relay race with a single round of direct comparison. Every token in the sequence produces three things from its own vector: a question about what it's looking for, an advertisement of what it offers, and a payload of what it actually contributes if selected. Every token's question gets compared against every other token's advertisement, all at once, and the results decide how much of each token's payload flows into the new representation of every other token. A word can pull information from the other end of a long sentence in one step, with no relay in between, and because every comparison is independent of every other, they can all be computed in parallel rather than one after another."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "A useful way to picture this: in land surveying, a network of stations fixes each point's position not from one fixed reference but from a weighted combination of sightings to every other station, where the weight given to each sighting reflects how much that particular observation is trusted for this particular point. The whole network is adjusted together, and a station far away can still contribute, just with a small weight. The analogy breaks in one important place — survey trust-weights are set in advance from instrument precision and stay fixed for the whole survey, while self-attention's weights are the opposite: they are recalculated from scratch for the specific sequence in front of it, every single time, so the same \"instrument\" produces different weights for different sentences."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "That recalculation is also the detail most easily missed on a first look. Self-attention has no fixed pattern of which words matter to which — nothing stored says \"adjectives should attend to the nouns they modify.\" Whatever pattern shows up is computed from the current input by three learned projections that stay fixed after training, and it is worth being able to name those three projections and what each one is for before moving on to how the comparison itself is scored."
+                }
+              ]
+            }
+          ],
+          "estimatedMinutes": 3
+        },
+        "t2": {
+          "blocks": [
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Self-attention takes a sequence of "
+                },
+                {
+                  "type": "term",
+                  "topicId": "embeddings-representations",
+                  "display": "embedding"
+                },
+                {
+                  "type": "text",
+                  "text": " vectors and produces a new sequence of the same length, where every output position is a weighted combination of every input position. The mechanism runs in four stages: turn each token into a query, key and value; score every query against every key; scale and normalise the scores into weights; mix the values by those weights. Each stage is ordinary "
+                },
+                {
+                  "type": "term",
+                  "topicId": "matrices-transformations",
+                  "display": "matrix arithmetic"
+                },
+                {
+                  "type": "text",
+                  "text": " — no part of it is a lookup, a rule, or a learned per-pair weight."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Start with the input: a sequence of "
+                },
+                {
+                  "type": "math",
+                  "latex": "n"
+                },
+                {
+                  "type": "text",
+                  "text": " tokens, each already an embedding vector of size "
+                },
+                {
+                  "type": "math",
+                  "latex": "d_{model}"
+                },
+                {
+                  "type": "text",
+                  "text": ". Stack them as rows and you have a matrix "
+                },
+                {
+                  "type": "math",
+                  "latex": "X"
+                },
+                {
+                  "type": "text",
+                  "text": " of shape "
+                },
+                {
+                  "type": "math",
+                  "latex": "(n, d_{model})"
+                },
+                {
+                  "type": "text",
+                  "text": ". Everything below operates on that one matrix."
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "level": 2,
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Queries"
+                }
+              ],
+              "anchorId": "queries"
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Every token needs to ask a question of the rest of the sequence: \"who is relevant to me right now?\" That question is a vector, and it is produced by multiplying the token's embedding by a learned matrix "
+                },
+                {
+                  "type": "math",
+                  "latex": "W_Q"
+                },
+                {
+                  "type": "text",
+                  "text": " of shape "
+                },
+                {
+                  "type": "math",
+                  "latex": "(d_{model}, d_k)"
+                },
+                {
+                  "type": "text",
+                  "text": ". Doing this for every row of "
+                },
+                {
+                  "type": "math",
+                  "latex": "X"
+                },
+                {
+                  "type": "text",
+                  "text": " at once gives"
+                }
+              ]
+            },
+            {
+              "type": "display_math",
+              "latex": "Q = X W_Q"
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "a matrix of shape "
+                },
+                {
+                  "type": "math",
+                  "latex": "(n, d_k)"
+                },
+                {
+                  "type": "text",
+                  "text": ". Row "
+                },
+                {
+                  "type": "math",
+                  "latex": "i"
+                },
+                {
+                  "type": "text",
+                  "text": " of "
+                },
+                {
+                  "type": "math",
+                  "latex": "Q"
+                },
+                {
+                  "type": "text",
+                  "text": " is token "
+                },
+                {
+                  "type": "math",
+                  "latex": "i"
+                },
+                {
+                  "type": "text",
+                  "text": "'s query. "
+                },
+                {
+                  "type": "math",
+                  "latex": "d_k"
+                },
+                {
+                  "type": "text",
+                  "text": " is a design choice — in a single-head layer like this one it is common to set "
+                },
+                {
+                  "type": "math",
+                  "latex": "d_k = d_{model}"
+                },
+                {
+                  "type": "text",
+                  "text": "; once multiple heads are involved (see "
+                },
+                {
+                  "type": "term",
+                  "topicId": "multi-head-attention",
+                  "display": "multi-head-attention"
+                },
+                {
+                  "type": "text",
+                  "text": ") each head gets a smaller slice."
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "level": 2,
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Keys"
+                }
+              ],
+              "anchorId": "keys"
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Every token also needs to advertise what it offers, so that other tokens' queries can be compared against it. That advertisement is the key, produced the same way as the query but with its own learned matrix:"
+                }
+              ]
+            },
+            {
+              "type": "display_math",
+              "latex": "K = X W_K"
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "also shape "
+                },
+                {
+                  "type": "math",
+                  "latex": "(n, d_k)"
+                },
+                {
+                  "type": "text",
+                  "text": ". "
+                },
+                {
+                  "type": "math",
+                  "latex": "W_Q"
+                },
+                {
+                  "type": "text",
+                  "text": " and "
+                },
+                {
+                  "type": "math",
+                  "latex": "W_K"
+                },
+                {
+                  "type": "text",
+                  "text": " start as separate, independently learned matrices — nothing forces query-space and key-space to be the same space, only that a query and a key of the same dimension can be compared by dot product."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "A third projection, "
+                },
+                {
+                  "type": "math",
+                  "latex": "V = X W_V"
+                },
+                {
+                  "type": "text",
+                  "text": ", produces the values: what a token actually hands over once it has been selected. "
+                },
+                {
+                  "type": "math",
+                  "latex": "V"
+                },
+                {
+                  "type": "text",
+                  "text": " has shape "
+                },
+                {
+                  "type": "math",
+                  "latex": "(n, d_v)"
+                },
+                {
+                  "type": "text",
+                  "text": ", usually "
+                },
+                {
+                  "type": "math",
+                  "latex": "d_v = d_k"
+                },
+                {
+                  "type": "text",
+                  "text": "."
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "level": 2,
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Scores"
+                }
+              ],
+              "anchorId": "scores"
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Now compare every query against every key. The dot product of two vectors is large when they point the same way and small (or negative) when they don't, so "
+                },
+                {
+                  "type": "math",
+                  "latex": "Q K^\\top"
+                },
+                {
+                  "type": "text",
+                  "text": " — shape "
+                },
+                {
+                  "type": "math",
+                  "latex": "(n, n)"
+                },
+                {
+                  "type": "text",
+                  "text": " — gives one raw compatibility score per (query, key) pair: entry "
+                },
+                {
+                  "type": "math",
+                  "latex": "(i, j)"
+                },
+                {
+                  "type": "text",
+                  "text": " is how well token "
+                },
+                {
+                  "type": "math",
+                  "latex": "i"
+                },
+                {
+                  "type": "text",
+                  "text": "'s question matches token "
+                },
+                {
+                  "type": "math",
+                  "latex": "j"
+                },
+                {
+                  "type": "text",
+                  "text": "'s advertisement."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Raw dot products grow with the dimension they're taken over, which pushes the softmax that comes next into a regime where its gradient is tiny (see the derivation in the T3 tier). The fix is to divide by "
+                },
+                {
+                  "type": "math",
+                  "latex": "\\sqrt{d_k}"
+                },
+                {
+                  "type": "text",
+                  "text": " before doing anything else:"
+                }
+              ]
+            },
+            {
+              "type": "display_math",
+              "latex": "\\text{scores} = \\frac{Q K^\\top}{\\sqrt{d_k}}"
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Each row of "
+                },
+                {
+                  "type": "code",
+                  "text": "scores"
+                },
+                {
+                  "type": "text",
+                  "text": " is then passed through a softmax, turning it into a set of non-negative weights that sum to exactly 1 — token "
+                },
+                {
+                  "type": "math",
+                  "latex": "i"
+                },
+                {
+                  "type": "text",
+                  "text": "'s \"how much does each other token matter to me\" distribution."
+                }
+              ]
+            },
+            {
+              "type": "worked",
+              "children": [
+                {
+                  "type": "paragraph",
+                  "spans": [
+                    {
+                      "type": "text",
+                      "text": "Take three toy tokens with a 2-dimensional embedding each — small enough to carry through by hand, and with the query and key projections set to the identity so "
+                    },
+                    {
+                      "type": "math",
+                      "latex": "Q = K = X"
+                    },
+                    {
+                      "type": "text",
+                      "text": ":"
+                    }
+                  ]
+                },
+                {
+                  "type": "code",
+                  "language": null,
+                  "code": "x1 = [1, 0]\nx2 = [0, 1]\nx3 = [1, 1]"
+                },
+                {
+                  "type": "paragraph",
+                  "spans": [
+                    {
+                      "type": "text",
+                      "text": "Raw scores "
+                    },
+                    {
+                      "type": "math",
+                      "latex": "S = X X^\\top"
+                    },
+                    {
+                      "type": "text",
+                      "text": " (each entry is a dot product of two rows):"
+                    }
+                  ]
+                },
+                {
+                  "type": "code",
+                  "language": null,
+                  "code": "S = [[1, 0, 1],\n     [0, 1, 1],\n     [1, 1, 2]]"
+                },
+                {
+                  "type": "paragraph",
+                  "spans": [
+                    {
+                      "type": "math",
+                      "latex": "d_k = 2"
+                    },
+                    {
+                      "type": "text",
+                      "text": ", so scale by "
+                    },
+                    {
+                      "type": "math",
+                      "latex": "1/\\sqrt{2} \\approx 0.70711"
+                    },
+                    {
+                      "type": "text",
+                      "text": ":"
+                    }
+                  ]
+                },
+                {
+                  "type": "code",
+                  "language": null,
+                  "code": "scaled = [[0.70711, 0,       0.70711],\n          [0,       0.70711, 0.70711],\n          [0.70711, 0.70711, 1.41421]]"
+                },
+                {
+                  "type": "paragraph",
+                  "spans": [
+                    {
+                      "type": "text",
+                      "text": "Row 1's softmax: "
+                    },
+                    {
+                      "type": "math",
+                      "latex": "e^{0.70711} \\approx 2.02811"
+                    },
+                    {
+                      "type": "text",
+                      "text": ", "
+                    },
+                    {
+                      "type": "math",
+                      "latex": "e^{0} = 1"
+                    },
+                    {
+                      "type": "text",
+                      "text": ", so the row sums to "
+                    },
+                    {
+                      "type": "math",
+                      "latex": "2.02811 + 1 + 2.02811 = 5.05623"
+                    },
+                    {
+                      "type": "text",
+                      "text": ", giving weights "
+                    },
+                    {
+                      "type": "math",
+                      "latex": "[0.40111, 0.19778, 0.40111]"
+                    },
+                    {
+                      "type": "text",
+                      "text": " — token 1 splits its attention evenly between itself and token 3 (both score "
+                    },
+                    {
+                      "type": "math",
+                      "latex": "0.70711"
+                    },
+                    {
+                      "type": "text",
+                      "text": " against it) and gives token 2 less. Row 3's softmax, over "
+                    },
+                    {
+                      "type": "math",
+                      "latex": "[0.70711, 0.70711, 1.41421]"
+                    },
+                    {
+                      "type": "text",
+                      "text": ", sums to "
+                    },
+                    {
+                      "type": "math",
+                      "latex": "2.02811 + 2.02811 + 4.11325 = 8.16948"
+                    },
+                    {
+                      "type": "text",
+                      "text": ", giving "
+                    },
+                    {
+                      "type": "math",
+                      "latex": "[0.24826, 0.24826, 0.50349]"
+                    },
+                    {
+                      "type": "text",
+                      "text": " — token 3 favours itself, since its score against itself ("
+                    },
+                    {
+                      "type": "math",
+                      "latex": "2"
+                    },
+                    {
+                      "type": "text",
+                      "text": ", scaled to "
+                    },
+                    {
+                      "type": "math",
+                      "latex": "1.41421"
+                    },
+                    {
+                      "type": "text",
+                      "text": ") is the largest entry in that row."
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "spans": [
+                    {
+                      "type": "text",
+                      "text": "With "
+                    },
+                    {
+                      "type": "math",
+                      "latex": "V = X"
+                    },
+                    {
+                      "type": "text",
+                      "text": " too, token 1's output is the weighted sum "
+                    },
+                    {
+                      "type": "math",
+                      "latex": "0.40111 \\cdot x1 + 0.19778 \\cdot x2 + 0.40111 \\cdot x3 = [0.80222, 0.59889]"
+                    },
+                    {
+                      "type": "text",
+                      "text": ", and token 3's is "
+                    },
+                    {
+                      "type": "math",
+                      "latex": "0.24826 \\cdot x1 + 0.24826 \\cdot x2 + 0.50349 \\cdot x3 = [0.75174, 0.75174]"
+                    },
+                    {
+                      "type": "text",
+                      "text": ". Every weight is positive; nothing is discarded, only down-weighted."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "level": 2,
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Weighted sum"
+                }
+              ],
+              "anchorId": "weighted-sum"
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "The last step mixes the values by the weights computed above:"
+                }
+              ]
+            },
+            {
+              "type": "display_math",
+              "latex": "\\text{Attention}(Q, K, V) = \\text{softmax}\\!\\left(\\frac{Q K^\\top}{\\sqrt{d_k}}\\right) V"
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "The softmax output has shape "
+                },
+                {
+                  "type": "math",
+                  "latex": "(n, n)"
+                },
+                {
+                  "type": "text",
+                  "text": " and "
+                },
+                {
+                  "type": "math",
+                  "latex": "V"
+                },
+                {
+                  "type": "text",
+                  "text": " has shape "
+                },
+                {
+                  "type": "math",
+                  "latex": "(n, d_v)"
+                },
+                {
+                  "type": "text",
+                  "text": ", so the result has shape "
+                },
+                {
+                  "type": "math",
+                  "latex": "(n, d_v)"
+                },
+                {
+                  "type": "text",
+                  "text": " — one new vector per input token, each a weighted blend of every token's value, including its own. That output vector replaces the token's representation going into the next stage of the "
+                },
+                {
+                  "type": "term",
+                  "topicId": "transformer-block",
+                  "display": "transformer block"
+                },
+                {
+                  "type": "text",
+                  "text": "."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Two things are worth naming explicitly, because they surprise people who expect attention to behave like a search index. First, every token attends to every other token by default — there is no thresholding or top-k selection built into the mechanism itself; a weight of "
+                },
+                {
+                  "type": "math",
+                  "latex": "0.0004"
+                },
+                {
+                  "type": "text",
+                  "text": " still contributes, just barely. Second, the whole operation as described here has no notion of order: swap two rows of "
+                },
+                {
+                  "type": "math",
+                  "latex": "X"
+                },
+                {
+                  "type": "text",
+                  "text": " and the corresponding rows of the output swap too, but nothing else changes, because dot products and weighted sums don't care about row position. That is deliberate — position is injected separately, which is "
+                },
+                {
+                  "type": "term",
+                  "topicId": "positional-encoding",
+                  "display": "its own topic"
+                },
+                {
+                  "type": "text",
+                  "text": " — and it's also why self-attention alone cannot tell \"the dog bit the man\" from \"the man bit the dog\" if you feed it as an unordered set of tokens."
+                }
+              ]
+            }
+          ],
+          "estimatedMinutes": 9
+        },
+        "t3": {
+          "blocks": [
+            {
+              "type": "heading",
+              "level": 2,
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Definition"
+                }
+              ],
+              "anchorId": null
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "For an input "
+                },
+                {
+                  "type": "math",
+                  "latex": "X \\in \\mathbb{R}^{n \\times d_{model}}"
+                },
+                {
+                  "type": "text",
+                  "text": " and learned projections "
+                },
+                {
+                  "type": "math",
+                  "latex": "W_Q \\in \\mathbb{R}^{d_{model} \\times d_k}"
+                },
+                {
+                  "type": "text",
+                  "text": ", "
+                },
+                {
+                  "type": "math",
+                  "latex": "W_K \\in \\mathbb{R}^{d_{model} \\times d_k}"
+                },
+                {
+                  "type": "text",
+                  "text": ", "
+                },
+                {
+                  "type": "math",
+                  "latex": "W_V \\in \\mathbb{R}^{d_{model} \\times d_v}"
+                },
+                {
+                  "type": "text",
+                  "text": ", scaled dot-product self-attention is"
+                }
+              ]
+            },
+            {
+              "type": "display_math",
+              "latex": "Q = XW_Q, \\quad K = XW_K, \\quad V = XW_V"
+            },
+            {
+              "type": "display_math",
+              "latex": "\\text{Attention}(Q, K, V) = \\text{softmax}\\!\\left(\\frac{QK^\\top}{\\sqrt{d_k}}\\right)V"
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Symbol list: "
+                },
+                {
+                  "type": "math",
+                  "latex": "n"
+                },
+                {
+                  "type": "text",
+                  "text": " is sequence length, "
+                },
+                {
+                  "type": "math",
+                  "latex": "d_{model}"
+                },
+                {
+                  "type": "text",
+                  "text": " is the model's residual width, "
+                },
+                {
+                  "type": "math",
+                  "latex": "d_k"
+                },
+                {
+                  "type": "text",
+                  "text": " is the query/key dimension, "
+                },
+                {
+                  "type": "math",
+                  "latex": "d_v"
+                },
+                {
+                  "type": "text",
+                  "text": " is the value dimension (commonly "
+                },
+                {
+                  "type": "math",
+                  "latex": "d_v = d_k"
+                },
+                {
+                  "type": "text",
+                  "text": "), and softmax is applied row-wise, so each of the "
+                },
+                {
+                  "type": "math",
+                  "latex": "n"
+                },
+                {
+                  "type": "text",
+                  "text": " rows of the "
+                },
+                {
+                  "type": "math",
+                  "latex": "n \\times n"
+                },
+                {
+                  "type": "text",
+                  "text": " score matrix becomes its own probability distribution over the "
+                },
+                {
+                  "type": "math",
+                  "latex": "n"
+                },
+                {
+                  "type": "text",
+                  "text": " tokens. This is the definition from "
+                },
+                {
+                  "type": "cite",
+                  "key": "vaswani2017"
+                },
+                {
+                  "type": "text",
+                  "text": ", section 3.2.1, and it is the building block that "
+                },
+                {
+                  "type": "term",
+                  "topicId": "multi-head-attention",
+                  "display": "multi-head attention"
+                },
+                {
+                  "type": "text",
+                  "text": " runs "
+                },
+                {
+                  "type": "math",
+                  "latex": "h"
+                },
+                {
+                  "type": "text",
+                  "text": " times in parallel with smaller "
+                },
+                {
+                  "type": "math",
+                  "latex": "d_k"
+                },
+                {
+                  "type": "text",
+                  "text": ". Every shape above omits the batch dimension for clarity; in practice "
+                },
+                {
+                  "type": "math",
+                  "latex": "X"
+                },
+                {
+                  "type": "text",
+                  "text": " is "
+                },
+                {
+                  "type": "math",
+                  "latex": "(batch, n, d_{model})"
+                },
+                {
+                  "type": "text",
+                  "text": " and every operation broadcasts over it unchanged, since nothing in scaled dot-product attention mixes information across different sequences in the same batch — only across positions within one sequence."
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "level": 2,
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Shapes"
+                }
+              ],
+              "anchorId": null
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Every tensor in the operation, worked through explicitly, since this is exactly what the first self-check asks for. "
+                },
+                {
+                  "type": "math",
+                  "latex": "X"
+                },
+                {
+                  "type": "text",
+                  "text": " is "
+                },
+                {
+                  "type": "math",
+                  "latex": "(n, d_{model})"
+                },
+                {
+                  "type": "text",
+                  "text": ". Each projection matrix is "
+                },
+                {
+                  "type": "math",
+                  "latex": "(d_{model}, d_k)"
+                },
+                {
+                  "type": "text",
+                  "text": " for "
+                },
+                {
+                  "type": "math",
+                  "latex": "W_Q"
+                },
+                {
+                  "type": "text",
+                  "text": " and "
+                },
+                {
+                  "type": "math",
+                  "latex": "W_K"
+                },
+                {
+                  "type": "text",
+                  "text": ", or "
+                },
+                {
+                  "type": "math",
+                  "latex": "(d_{model}, d_v)"
+                },
+                {
+                  "type": "text",
+                  "text": " for "
+                },
+                {
+                  "type": "math",
+                  "latex": "W_V"
+                },
+                {
+                  "type": "text",
+                  "text": " — a matrix multiply "
+                },
+                {
+                  "type": "math",
+                  "latex": "(n, d_{model}) \\times (d_{model}, d_k)"
+                },
+                {
+                  "type": "text",
+                  "text": " contracts the shared "
+                },
+                {
+                  "type": "math",
+                  "latex": "d_{model}"
+                },
+                {
+                  "type": "text",
+                  "text": " dimension, leaving "
+                },
+                {
+                  "type": "math",
+                  "latex": "Q"
+                },
+                {
+                  "type": "text",
+                  "text": " and "
+                },
+                {
+                  "type": "math",
+                  "latex": "K"
+                },
+                {
+                  "type": "text",
+                  "text": " at "
+                },
+                {
+                  "type": "math",
+                  "latex": "(n, d_k)"
+                },
+                {
+                  "type": "text",
+                  "text": " and "
+                },
+                {
+                  "type": "math",
+                  "latex": "V"
+                },
+                {
+                  "type": "text",
+                  "text": " at "
+                },
+                {
+                  "type": "math",
+                  "latex": "(n, d_v)"
+                },
+                {
+                  "type": "text",
+                  "text": ". "
+                },
+                {
+                  "type": "math",
+                  "latex": "K^\\top"
+                },
+                {
+                  "type": "text",
+                  "text": " is then "
+                },
+                {
+                  "type": "math",
+                  "latex": "(d_k, n)"
+                },
+                {
+                  "type": "text",
+                  "text": ", so "
+                },
+                {
+                  "type": "math",
+                  "latex": "QK^\\top"
+                },
+                {
+                  "type": "text",
+                  "text": " contracts "
+                },
+                {
+                  "type": "math",
+                  "latex": "d_k"
+                },
+                {
+                  "type": "text",
+                  "text": " and leaves "
+                },
+                {
+                  "type": "math",
+                  "latex": "(n, n)"
+                },
+                {
+                  "type": "text",
+                  "text": ": a square matrix whose size depends only on sequence length, never on model width. The scale factor and the softmax are both applied elementwise or row-wise, so neither changes the shape — the weight matrix is still "
+                },
+                {
+                  "type": "math",
+                  "latex": "(n, n)"
+                },
+                {
+                  "type": "text",
+                  "text": ". The final multiply, weights "
+                },
+                {
+                  "type": "math",
+                  "latex": "(n, n)"
+                },
+                {
+                  "type": "text",
+                  "text": " against "
+                },
+                {
+                  "type": "math",
+                  "latex": "V"
+                },
+                {
+                  "type": "text",
+                  "text": " at "
+                },
+                {
+                  "type": "math",
+                  "latex": "(n, d_v)"
+                },
+                {
+                  "type": "text",
+                  "text": ", contracts the "
+                },
+                {
+                  "type": "math",
+                  "latex": "n"
+                },
+                {
+                  "type": "text",
+                  "text": " dimension shared between \"which token is being weighted\" and \"which token's value is being read\", leaving an output of "
+                },
+                {
+                  "type": "math",
+                  "latex": "(n, d_v)"
+                },
+                {
+                  "type": "text",
+                  "text": ": one vector per input position, in the value space rather than the input's original "
+                },
+                {
+                  "type": "math",
+                  "latex": "d_{model}"
+                },
+                {
+                  "type": "text",
+                  "text": " space unless "
+                },
+                {
+                  "type": "math",
+                  "latex": "d_v"
+                },
+                {
+                  "type": "text",
+                  "text": " was deliberately set to match it. In a single-head layer it usually is, so the output can be added straight back into the residual stream; multi-head attention concatenates several smaller-"
+                },
+                {
+                  "type": "math",
+                  "latex": "d_v"
+                },
+                {
+                  "type": "text",
+                  "text": " outputs and projects the concatenation back to "
+                },
+                {
+                  "type": "math",
+                  "latex": "d_{model}"
+                },
+                {
+                  "type": "text",
+                  "text": " with one more learned matrix, which is where that constraint actually gets enforced."
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "level": 2,
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Deriving the "
+                },
+                {
+                  "type": "math",
+                  "latex": "\\sqrt{d_k}"
+                },
+                {
+                  "type": "text",
+                  "text": " scale"
+                }
+              ],
+              "anchorId": null
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Assume, as a modelling approximation, that the components of "
+                },
+                {
+                  "type": "math",
+                  "latex": "q"
+                },
+                {
+                  "type": "text",
+                  "text": " and "
+                },
+                {
+                  "type": "math",
+                  "latex": "k"
+                },
+                {
+                  "type": "text",
+                  "text": " are independent random variables with mean "
+                },
+                {
+                  "type": "math",
+                  "latex": "0"
+                },
+                {
+                  "type": "text",
+                  "text": " and variance "
+                },
+                {
+                  "type": "math",
+                  "latex": "1"
+                },
+                {
+                  "type": "text",
+                  "text": " — roughly true early in training, when weights are initialised small and uncorrelated. The dot product of one query and one key is a sum over "
+                },
+                {
+                  "type": "math",
+                  "latex": "d_k"
+                },
+                {
+                  "type": "text",
+                  "text": " terms:"
+                }
+              ]
+            },
+            {
+              "type": "display_math",
+              "latex": "q \\cdot k = \\sum_{i=1}^{d_k} q_i k_i"
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Each term "
+                },
+                {
+                  "type": "math",
+                  "latex": "q_i k_i"
+                },
+                {
+                  "type": "text",
+                  "text": " has mean "
+                },
+                {
+                  "type": "math",
+                  "latex": "\\mathbb{E}[q_i]\\mathbb{E}[k_i] = 0"
+                },
+                {
+                  "type": "text",
+                  "text": " by independence, and variance "
+                },
+                {
+                  "type": "math",
+                  "latex": "\\mathbb{E}[(q_i k_i)^2] - (\\mathbb{E}[q_i k_i])^2 = \\mathbb{E}[q_i^2]\\mathbb{E}[k_i^2] - 0 = 1"
+                },
+                {
+                  "type": "text",
+                  "text": ", again using independence to split the expectation of the product. Summing "
+                },
+                {
+                  "type": "math",
+                  "latex": "d_k"
+                },
+                {
+                  "type": "text",
+                  "text": " independent terms adds their variances, so"
+                }
+              ]
+            },
+            {
+              "type": "display_math",
+              "latex": "\\text{Var}(q \\cdot k) = d_k"
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "The standard deviation of a raw score therefore grows as "
+                },
+                {
+                  "type": "math",
+                  "latex": "\\sqrt{d_k}"
+                },
+                {
+                  "type": "text",
+                  "text": ": at "
+                },
+                {
+                  "type": "math",
+                  "latex": "d_k = 64"
+                },
+                {
+                  "type": "text",
+                  "text": " a typical score already has standard deviation "
+                },
+                {
+                  "type": "math",
+                  "latex": "8"
+                },
+                {
+                  "type": "text",
+                  "text": ", and softmax applied to inputs with that much spread saturates — one entry dominates, the rest are pinned near zero, and the gradient with respect to the pre-softmax scores collapses towards zero everywhere. Dividing every score by "
+                },
+                {
+                  "type": "math",
+                  "latex": "\\sqrt{d_k}"
+                },
+                {
+                  "type": "text",
+                  "text": " rescales the variance back to "
+                },
+                {
+                  "type": "math",
+                  "latex": "1"
+                },
+                {
+                  "type": "text",
+                  "text": " regardless of "
+                },
+                {
+                  "type": "math",
+                  "latex": "d_k"
+                },
+                {
+                  "type": "text",
+                  "text": ", keeping the softmax in a regime where it actually has gradient to propagate. "
+                },
+                {
+                  "type": "cite",
+                  "key": "vaswani2017"
+                },
+                {
+                  "type": "text",
+                  "text": " reports this explicitly as the motivation for the scale factor, contrasting it with unscaled additive attention, which does not have this growth-with-dimension problem in the first place but is slower in practice because it can't be computed as a single matrix multiply."
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "level": 2,
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Cost"
+                }
+              ],
+              "anchorId": null
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Computing "
+                },
+                {
+                  "type": "math",
+                  "latex": "QK^\\top"
+                },
+                {
+                  "type": "text",
+                  "text": " is "
+                },
+                {
+                  "type": "math",
+                  "latex": "n"
+                },
+                {
+                  "type": "text",
+                  "text": " queries against "
+                },
+                {
+                  "type": "math",
+                  "latex": "n"
+                },
+                {
+                  "type": "text",
+                  "text": " keys, each a dot product over "
+                },
+                {
+                  "type": "math",
+                  "latex": "d_k"
+                },
+                {
+                  "type": "text",
+                  "text": " entries: "
+                },
+                {
+                  "type": "math",
+                  "latex": "O(n^2 d_k)"
+                },
+                {
+                  "type": "text",
+                  "text": " multiply-adds. The softmax is "
+                },
+                {
+                  "type": "math",
+                  "latex": "O(n^2)"
+                },
+                {
+                  "type": "text",
+                  "text": ". Multiplying the "
+                },
+                {
+                  "type": "math",
+                  "latex": "n \\times n"
+                },
+                {
+                  "type": "text",
+                  "text": " attention matrix by "
+                },
+                {
+                  "type": "math",
+                  "latex": "V"
+                },
+                {
+                  "type": "text",
+                  "text": " is "
+                },
+                {
+                  "type": "math",
+                  "latex": "O(n^2 d_v)"
+                },
+                {
+                  "type": "text",
+                  "text": ". The total is "
+                },
+                {
+                  "type": "math",
+                  "latex": "O(n^2 d_k + n^2 d_v)"
+                },
+                {
+                  "type": "text",
+                  "text": ", dominated in practice by the "
+                },
+                {
+                  "type": "math",
+                  "latex": "n^2"
+                },
+                {
+                  "type": "text",
+                  "text": " term — attention cost grows with the "
+                },
+                {
+                  "type": "italic",
+                  "text": "square"
+                },
+                {
+                  "type": "text",
+                  "text": " of sequence length, which is the reason context length is expensive to scale (see "
+                },
+                {
+                  "type": "term",
+                  "topicId": "context-window-attention-cost",
+                  "display": "context window and cost"
+                },
+                {
+                  "type": "text",
+                  "text": " for the full budget including the KV cache). Memory is also "
+                },
+                {
+                  "type": "math",
+                  "latex": "O(n^2)"
+                },
+                {
+                  "type": "text",
+                  "text": " for the materialised score matrix in the naive implementation, per attention head; fused-kernel implementations (FlashAttention and similar) avoid ever materialising the full "
+                },
+                {
+                  "type": "math",
+                  "latex": "n \\times n"
+                },
+                {
+                  "type": "text",
+                  "text": " matrix in slow memory, reducing the memory term without changing the "
+                },
+                {
+                  "type": "math",
+                  "latex": "O(n^2)"
+                },
+                {
+                  "type": "text",
+                  "text": " compute, and that distinction — same asymptotic FLOPs, very different memory traffic — is why a \"more efficient attention\" claim needs to specify which of the two it improves."
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "level": 2,
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "What varies"
+                }
+              ],
+              "anchorId": null
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "The definition above is the one fixed point; several things around it vary by architecture and are worth naming so they aren't mistaken for part of the core operation. Whether "
+                },
+                {
+                  "type": "math",
+                  "latex": "W_Q"
+                },
+                {
+                  "type": "text",
+                  "text": ", "
+                },
+                {
+                  "type": "math",
+                  "latex": "W_K"
+                },
+                {
+                  "type": "text",
+                  "text": " and "
+                },
+                {
+                  "type": "math",
+                  "latex": "W_V"
+                },
+                {
+                  "type": "text",
+                  "text": " are separate matrices or a single fused projection split afterwards is an implementation choice with no effect on the result. Whether attention is "
+                },
+                {
+                  "type": "italic",
+                  "text": "causal"
+                },
+                {
+                  "type": "text",
+                  "text": " — each position masked so it can only see positions at or before it, by adding "
+                },
+                {
+                  "type": "math",
+                  "latex": "-\\infty"
+                },
+                {
+                  "type": "text",
+                  "text": " to the disallowed entries before the softmax — is a structural choice that determines whether the layer can be used for autoregressive generation at all; plate 29 ("
+                },
+                {
+                  "type": "term",
+                  "topicId": "architecture-families",
+                  "display": "decoder-only vs. encoder-decoder vs. encoder-only"
+                },
+                {
+                  "type": "text",
+                  "text": ") covers the consequences. Whether "
+                },
+                {
+                  "type": "math",
+                  "latex": "d_k"
+                },
+                {
+                  "type": "text",
+                  "text": " equals "
+                },
+                {
+                  "type": "math",
+                  "latex": "d_{model}"
+                },
+                {
+                  "type": "text",
+                  "text": " (single head) or a fraction of it (multi-head) changes capacity and cost but not the formula. And the scale factor itself is occasionally replaced —some implementations fold a temperature into it, and the attention lab on this plate exposes that knob directly so you can see what happens to the weight distribution as the effective scale moves away from "
+                },
+                {
+                  "type": "math",
+                  "latex": "\\sqrt{d_k}"
+                },
+                {
+                  "type": "text",
+                  "text": "."
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "level": 2,
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "What doesn't vary"
+                }
+              ],
+              "anchorId": null
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Two properties hold for every variant above. First, every row of the post-softmax attention matrix sums to exactly "
+                },
+                {
+                  "type": "math",
+                  "latex": "1"
+                },
+                {
+                  "type": "text",
+                  "text": " — attention is always a convex combination of the value vectors, never an extrapolation outside their span. Second, unmasked self-attention is permutation-equivariant: permute the rows of "
+                },
+                {
+                  "type": "math",
+                  "latex": "X"
+                },
+                {
+                  "type": "text",
+                  "text": " by any permutation "
+                },
+                {
+                  "type": "math",
+                  "latex": "\\pi"
+                },
+                {
+                  "type": "text",
+                  "text": " and the output rows are permuted by the same "
+                },
+                {
+                  "type": "math",
+                  "latex": "\\pi"
+                },
+                {
+                  "type": "text",
+                  "text": ", with every value unchanged. This is a direct consequence of "
+                },
+                {
+                  "type": "math",
+                  "latex": "Q"
+                },
+                {
+                  "type": "text",
+                  "text": ", "
+                },
+                {
+                  "type": "math",
+                  "latex": "K"
+                },
+                {
+                  "type": "text",
+                  "text": " and "
+                },
+                {
+                  "type": "math",
+                  "latex": "V"
+                },
+                {
+                  "type": "text",
+                  "text": " being computed row-wise and the score matrix entries depending only on which two rows are being compared, not their positions — which is exactly why position has to be injected from outside the operation rather than falling out of it for free."
+                }
+              ]
+            }
+          ],
+          "estimatedMinutes": 14
+        },
+        "t4": {
+          "blocks": [
+            {
+              "type": "heading",
+              "level": 2,
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Defaults, and why"
+                }
+              ],
+              "anchorId": null
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Production transformer implementations almost never compute "
+                },
+                {
+                  "type": "math",
+                  "latex": "\\text{softmax}(QK^\\top / \\sqrt{d_k})V"
+                },
+                {
+                  "type": "text",
+                  "text": " the naive way — materialising the full "
+                },
+                {
+                  "type": "math",
+                  "latex": "n \\times n"
+                },
+                {
+                  "type": "text",
+                  "text": " score matrix in memory, one kernel launch per step. The standard approach as of this writing is a fused kernel such as FlashAttention "
+                },
+                {
+                  "type": "cite",
+                  "key": "dao2022flashattention"
+                },
+                {
+                  "type": "text",
+                  "text": ", which computes the mathematically identical result by tiling the computation and never writing the full score matrix to slow memory. This is a genuine change to how the operation runs on hardware, not an approximation — the numbers it produces match the naive computation up to floating-point rounding — and the practical effect is that attention layers stop being as memory-bandwidth-bound as the "
+                },
+                {
+                  "type": "math",
+                  "latex": "O(n^2)"
+                },
+                {
+                  "type": "text",
+                  "text": " memory argument in the T3 tier would suggest in isolation."
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "level": 2,
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Where practitioners disagree"
+                }
+              ],
+              "anchorId": null
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "Fused exact kernels don't remove the "
+                },
+                {
+                  "type": "math",
+                  "latex": "O(n^2)"
+                },
+                {
+                  "type": "text",
+                  "text": " "
+                },
+                {
+                  "type": "italic",
+                  "text": "compute"
+                },
+                {
+                  "type": "text",
+                  "text": ", only shrink the memory traffic, and at long enough context lengths that compute still dominates. This is where the real disagreement sits: one camp treats exact quadratic attention, made cheap enough by kernel engineering and by tricks like windowed or block-sparse masking, as good enough indefinitely — hardware keeps getting faster, and exact attention has no approximation error to worry about. The other camp argues that quadratic scaling is a structural dead end for very long contexts and that the industry should move toward genuinely sub-quadratic mechanisms — "
+                },
+                {
+                  "type": "term",
+                  "topicId": "state-space-models",
+                  "display": "state-space models"
+                },
+                {
+                  "type": "text",
+                  "text": " and their relatives — that trade some of attention's flexibility for linear-time, constant-memory inference. Neither side disputes the arithmetic in the T3 tier; they disagree about which constant factors and which future context lengths actually matter enough to justify giving up attention's simplicity and its very mature tooling."
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "level": 2,
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "What breaks"
+                }
+              ],
+              "anchorId": null
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "The most common numerical failure is silent, not a crash: running attention in half precision (fp16) can overflow inside the softmax when scores are large, producing "
+                },
+                {
+                  "type": "code",
+                  "text": "NaN"
+                },
+                {
+                  "type": "text",
+                  "text": " that then propagates through every later layer. Checking activations for "
+                },
+                {
+                  "type": "code",
+                  "text": "NaN"
+                },
+                {
+                  "type": "text",
+                  "text": " after the first few hundred training steps is a standard early smoke test, and it is standard for a reason — this failure mode is common enough that most training frameworks now scale or clip scores defensively before the softmax."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "A second, structural failure shows up in masking. Causal masking adds "
+                },
+                {
+                  "type": "math",
+                  "latex": "-\\infty"
+                },
+                {
+                  "type": "text",
+                  "text": " to the disallowed entries of the score matrix before the softmax; if a row ends up with "
+                },
+                {
+                  "type": "italic",
+                  "text": "every"
+                },
+                {
+                  "type": "text",
+                  "text": " entry masked — which can happen at the edges of a batched, padded sequence — that row's softmax has nothing to normalise and produces "
+                },
+                {
+                  "type": "code",
+                  "text": "NaN"
+                },
+                {
+                  "type": "text",
+                  "text": " outputs for a token that should never have been processed at all. This is a padding-and-masking bug, not an attention bug, but it is diagnosed by looking at the attention weights first, because that is where it becomes visible."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "A third pattern is a real, observed phenomenon rather than a bug: models often send a disproportionate share of attention weight to the first token of a sequence regardless of its content, a pattern sometimes called an \"attention sink.\" Removing that token or attending around it tends to measurably hurt quality even though the token itself carries little information, which suggests the model is using it as a computational rest position for the softmax rather than as content. This is an active area of study rather than a settled mechanism, and the detail is worth flagging rather than asserting further, since explanations for it are still being refined."
+                }
+              ]
+            },
+            {
+              "type": "heading",
+              "level": 2,
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "What to check first"
+                }
+              ],
+              "anchorId": null
+            },
+            {
+              "type": "paragraph",
+              "spans": [
+                {
+                  "type": "text",
+                  "text": "When an attention layer misbehaves, check in this order: whether the mask is correct for the task (causal where it should be, not where it shouldn't — see "
+                },
+                {
+                  "type": "term",
+                  "topicId": "architecture-families",
+                  "display": "encoder vs. decoder"
+                },
+                {
+                  "type": "text",
+                  "text": " masking), whether any row of the pre-softmax scores is entirely masked, whether activations anywhere upstream have exploded (a mis-scaled residual stream will make attention's numerical problems worse, not cause them), and only then whether the scale factor itself has been tampered with — a wrong "
+                },
+                {
+                  "type": "math",
+                  "latex": "d_k"
+                },
+                {
+                  "type": "text",
+                  "text": " in the denominator is a surprisingly common transcription bug when hand-rolling attention from a paper, and it reproduces exactly the saturated-softmax failure mode the scaling was introduced to prevent. Cost-wise, the sequence-length budget for attention is rarely the whole story in a deployed model — the "
+                },
+                {
+                  "type": "term",
+                  "topicId": "autoregressive-generation-kv-cache",
+                  "display": "KV cache"
+                },
+                {
+                  "type": "text",
+                  "text": " that generation depends on grows linearly with sequence length and is frequently the first memory limit a serving system hits, well before the quadratic attention compute becomes the bottleneck."
+                }
+              ]
+            }
+          ],
+          "estimatedMinutes": 7
+        }
+      },
+      "checks": {
+        "items": [
+          {
+            "id": "sa-shape-01",
+            "type": "numeric",
+            "tier": "t2",
+            "difficulty": 2,
+            "prompt": "d_model = 512, sequence length n = 10, single head (d_k = d_model). How many entries are in the attention score matrix before softmax?",
+            "answer": 100,
+            "tolerance": 0,
+            "unit": "entries",
+            "explain": "One score per (query, key) pair: n x n = 10 x 10 = 100. d_model and d_k don't appear in the shape of the score matrix, only in how each entry is computed.",
+            "misconception": null
+          },
+          {
+            "id": "sa-mc-weights-01",
+            "type": "select_one",
+            "tier": "t1",
+            "difficulty": 2,
+            "prompt": "The attention weights for a given input sequence are…",
+            "options": [
+              {
+                "text": "computed from the input at inference time, via a softmax over dot products",
+                "correct": true
+              },
+              {
+                "text": "learned parameters stored in the checkpoint, like the projection matrices",
+                "misconception": "attention-is-learned-lookup"
+              },
+              {
+                "text": "fixed by the positional encoding before any attention runs",
+                "misconception": null
+              }
+            ],
+            "explain": "The Q, K and V projections are learned and stored in the checkpoint; the weights themselves are recomputed every forward pass from a softmax over the current input's dot products."
+          },
+          {
+            "id": "sa-mc-mechanism-01",
+            "type": "select_one",
+            "tier": "t1",
+            "difficulty": 2,
+            "prompt": "What best describes what self-attention actually computes for one token?",
+            "options": [
+              {
+                "text": "A weighted average of every token's value vector, with weights from a softmax over dot products",
+                "correct": true
+              },
+              {
+                "text": "A search that finds the single most relevant other token and copies it",
+                "misconception": "attention-is-attention"
+              },
+              {
+                "text": "A fixed rule that looks up grammatical relationships between word types",
+                "misconception": "attention-is-learned-lookup"
+              }
+            ],
+            "explain": "Every token contributes to the output with some weight, including tokens with a weight of 0.001 — there is no selection step, and nothing about the mechanism is fixed in advance of seeing the input."
+          },
+          {
+            "id": "sa-order-01",
+            "type": "order",
+            "tier": "t2",
+            "difficulty": 2,
+            "prompt": "Put these steps of self-attention in the order they actually happen, from an input embedding matrix X to the output.",
+            "payload": {
+              "steps": [
+                "Project X into Q, K and V using the three learned matrices.",
+                "Compute raw scores as Q K^T.",
+                "Scale the scores by 1 / sqrt(d_k).",
+                "Apply softmax to each row of the scaled scores.",
+                "Multiply the softmax weights by V to get the output."
+              ]
+            },
+            "explain": "Projection has to happen before anything can be compared; scaling happens before the softmax (not after — scaling a probability distribution doesn't undo the variance problem it's meant to fix); the weighted sum with V is always last."
+          },
+          {
+            "id": "sa-numeric-variance-01",
+            "type": "numeric",
+            "tier": "t3",
+            "difficulty": 3,
+            "prompt": "Assume query and key components are independent, mean 0, variance 1. For d_k = 64, what is the standard deviation of a raw (unscaled) dot product score q . k?",
+            "answer": 8,
+            "tolerance": 0.1,
+            "unit": "(unitless, std dev)",
+            "explain": "Var(q . k) = d_k under the independence assumption (T3 tier, \"Deriving the sqrt(d_k) scale\"), so the standard deviation is sqrt(64) = 8 — which is why dividing by sqrt(d_k) is exactly the correction needed to bring the variance back to 1.",
+            "misconception": null
+          },
+          {
+            "id": "sa-repair-01",
+            "type": "repair",
+            "tier": "t3",
+            "difficulty": 3,
+            "prompt": "This attention implementation has one planted defect. Find it: `scores = matmul(Q, K.transpose()) / d_k` followed by `weights = softmax(scores)` and `output = matmul(weights, V)`.",
+            "answer": "Divides by d_k instead of sqrt(d_k) — the scores keep growing with d_k faster than intended, over-flattening or over-sharpening the softmax depending on d_k, instead of normalising its variance to 1.",
+            "explain": "The correct denominator is sqrt(d_k), derived from Var(q . k) = d_k in the T3 tier. Dividing by d_k instead is a common transcription slip that reproduces a version of the saturated-softmax problem the scale factor exists to prevent."
+          },
+          {
+            "id": "sa-select-many-01",
+            "type": "select_many",
+            "tier": "t3",
+            "difficulty": 3,
+            "prompt": "Which of the following are true of the post-softmax attention weight matrix? Select all that apply.",
+            "options": [
+              {
+                "text": "Every row sums to exactly 1.",
+                "correct": true
+              },
+              {
+                "text": "Every entry is non-negative.",
+                "correct": true
+              },
+              {
+                "text": "It is symmetric (row i, column j always equals row j, column i).",
+                "correct": false
+              },
+              {
+                "text": "It is the same for every input sequence, once the model is trained.",
+                "correct": false,
+                "misconception": "attention-is-learned-lookup"
+              }
+            ],
+            "explain": "Softmax guarantees non-negative rows summing to 1, but Q and K come from different projections, so the matrix has no reason to be symmetric, and it is recomputed for every input."
+          },
+          {
+            "id": "sa-lab-challenge-01",
+            "type": "lab_challenge",
+            "tier": "t3",
+            "difficulty": 3,
+            "prompt": "In the attention-heatmap lab, edit token 4's query so that it attends almost entirely to token 1.",
+            "explain": "This is checked by the lab's own success predicate: token 4's softmax weight on token 1 must exceed the lab's threshold. It's the clearest hands-on demonstration that attention weights are a function of the current Q and K, not a fixed property of the tokens themselves."
+          }
+        ]
+      },
+      "sources": {
+        "sources": [
+          {
+            "key": "vaswani2017",
+            "title": "Attention Is All You Need",
+            "authors": "Vaswani et al.",
+            "year": 2017,
+            "venue": "NeurIPS",
+            "identifier": "arXiv:1706.03762",
+            "id_verified": true,
+            "note": "Section 3.2.1 defines scaled dot-product attention and states the motivation for the 1/sqrt(d_k) scale factor used in the T3 derivation."
+          },
+          {
+            "key": "bahdanau2015",
+            "title": "Neural Machine Translation by Jointly Learning to Align and Translate",
+            "authors": "Bahdanau et al.",
+            "year": 2015,
+            "venue": "ICLR",
+            "identifier": "arXiv:1409.0473",
+            "id_verified": true,
+            "note": "The earlier encoder-decoder (additive) attention mechanism that self-attention is contrasted with in not_this and in the T3 \"what varies\" section."
+          },
+          {
+            "key": "dao2022flashattention",
+            "title": "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness",
+            "authors": "Dao et al.",
+            "year": 2022,
+            "venue": "NeurIPS",
+            "identifier": "arXiv:2205.14135",
+            "id_verified": true,
+            "note": "The fused-kernel exact-attention implementation discussed in the T4 \"defaults\" and \"where practitioners disagree\" sections."
+          }
+        ]
+      }
+    }
+  }
+}
