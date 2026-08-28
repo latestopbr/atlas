@@ -101,13 +101,19 @@ jobs:
       # even before a keystore exists. Without the secret this produces a debug-signed
       # release build, which installs fine on a personal device.
       - name: Configure signing (if keystore secret present)
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
+          # `secrets` can't be referenced in a step's `if:` — GitHub's
+          # workflow parser rejects it outright — so the presence check
+          # happens here in the shell instead.
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "No keystore secret present — building debug-signed release."
+            exit 0
+          fi
           echo "$KEYSTORE_B64" | base64 -d > android/app/upload-keystore.jks
           cat > android/key.properties <<EOF
           storeFile=upload-keystore.jks
