@@ -18,8 +18,20 @@ void main() {
       test(node.runtimeType.toString(), () {
         final decoded = InlineNode.fromJson(node.toJson());
         expect(decoded.toJson(), node.toJson());
+        expect(decoded, equals(node));
       });
     }
+
+    test('fromJson throws on an unknown inline node type', () {
+      expect(
+        () => InlineNode.fromJson({'type': 'not_a_real_node'}),
+        throwsFormatException,
+      );
+    });
+
+    test('equatable nodes of the same type differ when content differs', () {
+      expect(const PlainText('a'), isNot(equals(const PlainText('b'))));
+    });
   });
 
   group('ContentBlock json round-trip', () {
@@ -55,7 +67,22 @@ void main() {
       test(block.runtimeType.toString(), () {
         final decoded = ContentBlock.fromJson(block.toJson());
         expect(decoded.toJson(), block.toJson());
+        expect(decoded, equals(block));
       });
     }
+  });
+
+  test('fromJson throws on an unknown block type', () {
+    expect(
+      () => ContentBlock.fromJson({'type': 'not_a_real_block'}),
+      throwsFormatException,
+    );
+  });
+
+  test('equatable blocks of the same type differ when content differs', () {
+    expect(
+      const ParagraphBlock([PlainText('a')]),
+      isNot(equals(const ParagraphBlock([PlainText('b')]))),
+    );
   });
 }

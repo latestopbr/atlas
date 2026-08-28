@@ -40,6 +40,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  assets:
+    - assets/content_bundle.json
+
   # Bundled from Google Fonts' own repository (all OFL-licensed) so the app
   # renders correctly in airplane mode on first launch — never fetched at
   # runtime. See docs/DESIGN_SYSTEM.md §3 and lib/design/tokens/typography.dart.

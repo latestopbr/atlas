@@ -32,7 +32,10 @@ jobs:
 
       - name: Offline invariant — no INTERNET permission
         run: |
-          if grep -rn "android.permission.INTERNET" android/ ; then
+          # Scoped to src/main only: Flutter's own debug/profile manifests
+          # always carry INTERNET for hot-reload tooling and are never in
+          # the release build.
+          if grep -rn "android.permission.INTERNET" android/app/src/main/ ; then
             echo "::error::INTERNET permission found. Atlas ships offline."
             exit 1
           fi
@@ -46,12 +49,18 @@ jobs:
 
       - name: No stubs
         run: |
-          if grep -rniE "TODO|FIXME|lorem ipsum|placeholder|coming soon|\[insert" lib/ content/ ; then
+          # Word-boundaried: an unqualified "TODO"/"placeholder" grep also
+          # matches legitimate identifiers like `.toDouble()` or Flutter's
+          # own `PlaceholderAlignment`.
+          if grep -rniE "\b(TODO|FIXME)\b|lorem ipsum|\bplaceholder\b|coming soon|\[insert" lib/ content/ ; then
             echo "::error::Stub or placeholder text found in lib/ or content/."
             exit 1
           fi
 
       - run: flutter analyze --fatal-infos --fatal-warnings
+
+      - name: Layer-boundary lints (flutter analyze doesn't run custom_lint)
+        run: dart run custom_lint
 
       - name: Validate content
         run: dart run tool/validate_content.dart --strict
