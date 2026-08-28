@@ -1,0 +1,87 @@
+id: self-attention
+plate: 25
+family: transformers
+title: Self-Attention
+line: >-
+  Every token asks every other token how much it matters, and mixes them
+  by the answer.
+card60: >-
+  Self-attention is how a transformer moves information between positions
+  in a sequence. Every token produces three vectors from its own embedding:
+  a query (what it's looking for), a key (what it offers), and a value
+  (what it actually contributes). A token's query is compared against every
+  token's key by dot product, the scores are scaled and passed through a
+  softmax to become weights that sum to one, and the token's new
+  representation is that weighted sum of every value in the sequence,
+  including its own. Nothing here is a learned lookup table — the weights
+  are recomputed from scratch on every forward pass, from whatever tokens
+  happen to be in the input. What is learned, and frozen after training,
+  are the three projection matrices that turn an embedding into a query,
+  key, and value in the first place.
+
+prerequisites: [matrices-transformations, embeddings-representations]
+related: [multi-head-attention, positional-encoding]
+
+labs: [attention-heatmap]
+
+plate_diagram:
+  painter: AttentionPlatePainter
+  callouts:
+    - n: 1
+      label: QUERY
+      anchor: t2#queries
+    - n: 2
+      label: KEY
+      anchor: t2#keys
+    - n: 3
+      label: SCORE
+      anchor: t2#scores
+    - n: 4
+      label: MIX
+      anchor: t2#weighted-sum
+
+misconceptions:
+  - id: attention-is-attention
+    claim: Attention means the model is "focusing" the way a person focuses.
+    tempting: >-
+      The name, and every popular diagram, borrows a cognitive metaphor:
+      a spotlight picking out the important word in a sentence.
+    truth: >-
+      It is a weighted average whose weights come from a softmax over dot
+      products. There is no observer and no bottleneck; every token is
+      mixed into every other token's new representation with some weight,
+      including tokens whose weight rounds to 0.001. "Focus" describes the
+      shape of the weight distribution after the fact, not a mechanism the
+      model has that resembles attention in the psychological sense.
+  - id: attention-is-learned-lookup
+    claim: The attention weights are learned parameters, like the rest of the network.
+    tempting: >-
+      Everything else in a neural network is a learned weight sitting in a
+      checkpoint file, so it is natural to assume the attention weights
+      are too.
+    truth: >-
+      The weights are computed at inference time from whatever sequence is
+      currently being processed — change one token and every weight in
+      that layer can change. What is learned and stored in the checkpoint
+      are the query, key and value projection matrices that produce Q, K
+      and V from an embedding. Those are fixed after training; the
+      attention weights themselves never are.
+
+not_this: >-
+  Not the same as the attention in sequence-to-sequence encoder-decoder
+  models, where queries come from the decoder and keys and values come
+  from the encoder. Self-attention takes all three from the same
+  sequence, which is what lets every position see every other position in
+  a single layer.
+
+self_checks:
+  - You can state the shape of every tensor in the operation given d_model and n.
+  - >-
+    You can explain why the scores are divided by the square root of d_k,
+    starting from the variance of a dot product.
+  - You can say what changes, and what does not, when the input sequence is reversed.
+
+volatile: false
+as_of: null
+
+est_minutes: {t1: 3, t2: 9, t3: 14, t4: 7}

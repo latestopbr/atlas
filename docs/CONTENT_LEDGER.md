@@ -3,13 +3,15 @@
 Updated at the end of every content batch. This is the honest record of what exists, what
 is unverified, and what needs a human.
 
-**Spelling variant:** _(choose one and never mix: `en-GB` or `en-US`)_ — TBD at first batch.
+**Spelling variant:** `en-GB` — set at M0 (self-attention uses "normalise",
+"modelling", "favours"; docs/DESIGN_SYSTEM.md and docs/ARCHITECTURE.md were
+already written in en-GB, so this matches the existing house style).
 
 ## Status
 
 | Batch | Topics | Merged | Labs | Unverified citations | Notes |
 |---|---|---|---|---|---|
-| M0 | 25 | ☐ | ☐ | — | pilot topic |
+| M0 | 25 | ☐ | ☑ | 0 | pilot topic — self-attention, all 4 tiers, 8 checks, 3 sources, all id_verified: true |
 | 1 | 01 02 03 04 05 | ☐ | ☐ | — | |
 | 2 | 06 07 08 09 10 | ☐ | ☐ | — | |
 | 3 | 23 24 25 26 27 | ☐ | ☐ | — | |

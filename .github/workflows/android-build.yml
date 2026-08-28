@@ -32,7 +32,10 @@ jobs:
 
       - name: Offline invariant — no INTERNET permission
         run: |
-          if grep -rn "android.permission.INTERNET" android/ ; then
+          # Scoped to src/main only: Flutter's own debug/profile manifests
+          # always carry INTERNET for hot-reload tooling and are never in
+          # the release build.
+          if grep -rn "android.permission.INTERNET" android/app/src/main/ ; then
             echo "::error::INTERNET permission found. Atlas ships offline."
             exit 1
           fi
@@ -46,12 +49,18 @@ jobs:
 
       - name: No stubs
         run: |
-          if grep -rniE "TODO|FIXME|lorem ipsum|placeholder|coming soon|\[insert" lib/ content/ ; then
+          # Word-boundaried: an unqualified "TODO"/"placeholder" grep also
+          # matches legitimate identifiers like `.toDouble()` or Flutter's
+          # own `PlaceholderAlignment`.
+          if grep -rniE "\b(TODO|FIXME)\b|lorem ipsum|\bplaceholder\b|coming soon|\[insert" lib/ content/ ; then
             echo "::error::Stub or placeholder text found in lib/ or content/."
             exit 1
           fi
 
       - run: flutter analyze --fatal-infos --fatal-warnings
+
+      - name: Layer-boundary lints (flutter analyze doesn't run custom_lint)
+        run: dart run custom_lint
 
       - name: Validate content
         run: dart run tool/validate_content.dart --strict
@@ -92,13 +101,19 @@ jobs:
       # even before a keystore exists. Without the secret this produces a debug-signed
       # release build, which installs fine on a personal device.
       - name: Configure signing (if keystore secret present)
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
+          # `secrets` can't be referenced in a step's `if:` — GitHub's
+          # workflow parser rejects it outright — so the presence check
+          # happens here in the shell instead.
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "No keystore secret present — building debug-signed release."
+            exit 0
+          fi
           echo "$KEYSTORE_B64" | base64 -d > android/app/upload-keystore.jks
           cat > android/key.properties <<EOF
           storeFile=upload-keystore.jks

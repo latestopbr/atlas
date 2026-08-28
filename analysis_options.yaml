@@ -1,0 +1,26 @@
+include: package:very_good_analysis/analysis_options.yaml
+
+linter:
+  rules:
+    # CLAUDE.md's own comment style is the opposite of this rule: default to
+    # no comments, add one only when the WHY is non-obvious. Dartdoc on every
+    # getter/field restates the name and adds no information. Real API docs
+    # still exist where the WHY needs explaining (see the token/theme files).
+    public_member_api_docs: false
+
+analyzer:
+  plugins:
+    - custom_lint
+  exclude:
+    - '**/*.g.dart'
+    - '**/*.freezed.dart'
+    # tool/atlas_lints is a separate pub package (its own pubspec.yaml) that
+    # implements the custom_lint plugin below; it is build tooling, not
+    # shipped app code, so it isn't held to very_good_analysis's doc-comment
+    # bar. It still gets its own (lighter) analysis_options.yaml.
+    - 'tool/atlas_lints/**'
+
+custom_lint:
+  rules:
+    - atlas_domain_no_flutter_import
+    - atlas_layer_boundary_violation
